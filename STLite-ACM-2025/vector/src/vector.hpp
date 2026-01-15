@@ -1,8 +1,6 @@
 #ifndef SJTU_VECTOR_HPP
 #define SJTU_VECTOR_HPP
 
-#include <climits>
-#include <cmath>
 #include <cstddef>
 #include "exceptions.hpp"
 
@@ -59,17 +57,17 @@ namespace sjtu
             vector *vec = nullptr;
 
         public:
-            iterator(T *ptr_ = nullptr, vector *vec_ = nullptr) : ptr(ptr_), vec(vec_) {}
+            iterator(T *ptr_ = nullptr, vector *vec_ = nullptr) noexcept : ptr(ptr_), vec(vec_) {}
             /**
              * return a new iterator which pointer n-next elements
              * as well as operator-
              */
-            iterator operator+(const int &n) const
+            iterator operator+(const int &n) const noexcept
             {
                 // TODO
                 return iterator(ptr + n, vec);
             }
-            iterator operator-(const int &n) const
+            iterator operator-(const int &n) const noexcept
             {
                 // TODO
                 return iterator(ptr - n, vec);
@@ -84,13 +82,13 @@ namespace sjtu
                     throw invalid_iterator();
                 return std::abs(ptr - rhs.ptr);
             }
-            iterator &operator+=(const int &n)
+            iterator &operator+=(const int &n) noexcept
             {
                 // TODO
                 ptr += n;
                 return *this;
             }
-            iterator &operator-=(const int &n)
+            iterator &operator-=(const int &n) noexcept
             {
                 // TODO
                 ptr -= n;
@@ -99,7 +97,7 @@ namespace sjtu
             /**
              * TODO iter++
              */
-            iterator operator++(int)
+            iterator operator++(int) noexcept
             {
                 iterator temp = *this;
                 ++ptr;
@@ -108,7 +106,7 @@ namespace sjtu
             /**
              * TODO ++iter
              */
-            iterator &operator++()
+            iterator &operator++() noexcept
             {
                 ++ptr;
                 return *this;
@@ -116,7 +114,7 @@ namespace sjtu
             /**
              * TODO iter--
              */
-            iterator operator--(int)
+            iterator operator--(int) noexcept
             {
                 iterator temp = *this;
                 --ptr;
@@ -125,7 +123,7 @@ namespace sjtu
             /**
              * TODO --iter
              */
-            iterator &operator--()
+            iterator &operator--() noexcept
             {
                 --ptr;
                 return *this;
@@ -133,18 +131,18 @@ namespace sjtu
             /**
              * TODO *it
              */
-            T &operator*() const { return *ptr; }
+            T &operator*() const noexcept { return *ptr; }
             /**
              * an operator to check whether two iterators are same (pointing to the
              * same memory address).
              */
-            bool operator==(const iterator &rhs) const
+            bool operator==(const iterator &rhs) const noexcept
             {
                 if (vec == rhs.vec && ptr == rhs.ptr)
                     return true;
                 return false;
             }
-            bool operator==(const const_iterator &rhs) const
+            bool operator==(const const_iterator &rhs) const noexcept
             {
                 if (vec == rhs.vec && ptr == rhs.ptr)
                     return true;
@@ -153,8 +151,8 @@ namespace sjtu
             /**
              * some other operator for iterator.
              */
-            bool operator!=(const iterator &rhs) const { return !(*this == rhs); }
-            bool operator!=(const const_iterator &rhs) const { return !(*this == rhs); }
+            bool operator!=(const iterator &rhs) const noexcept { return !(*this == rhs); }
+            bool operator!=(const const_iterator &rhs) const noexcept { return !(*this == rhs); }
         };
         /**
          * TODO
@@ -174,12 +172,12 @@ namespace sjtu
              * return a new iterator which pointer n-next elements
              * as well as operator-
              */
-            const_iterator operator+(const int &n) const
+            const_iterator operator+(const int &n) const noexcept
             {
                 // TODO
                 return const_iterator(ptr + n, vec);
             }
-            const_iterator operator-(const int &n) const
+            const_iterator operator-(const int &n) const noexcept
             {
                 // TODO
                 return const_iterator(ptr - n, vec);
@@ -194,13 +192,13 @@ namespace sjtu
                     throw invalid_iterator();
                 return std::abs(ptr - rhs.ptr);
             }
-            const_iterator &operator+=(const int &n)
+            const_iterator &operator+=(const int &n) noexcept
             {
                 // TODO
                 ptr += n;
                 return *this;
             }
-            const_iterator &operator-=(const int &n)
+            const_iterator &operator-=(const int &n) noexcept
             {
                 // TODO
                 ptr -= n;
@@ -209,7 +207,7 @@ namespace sjtu
             /**
              * TODO iter++
              */
-            const_iterator operator++(int)
+            const_iterator operator++(int) noexcept
             {
                 const_iterator temp = *this;
                 ++ptr;
@@ -218,7 +216,7 @@ namespace sjtu
             /**
              * TODO ++iter
              */
-            const_iterator &operator++()
+            const_iterator &operator++() noexcept
             {
                 ++ptr;
                 return *this;
@@ -226,7 +224,7 @@ namespace sjtu
             /**
              * TODO iter--
              */
-            const_iterator operator--(int)
+            const_iterator operator--(int) noexcept
             {
                 const_iterator temp = *this;
                 --ptr;
@@ -235,7 +233,7 @@ namespace sjtu
             /**
              * TODO --iter
              */
-            const_iterator &operator--()
+            const_iterator &operator--() noexcept
             {
                 --ptr;
                 return *this;
@@ -243,18 +241,18 @@ namespace sjtu
             /**
              * TODO *it
              */
-            const T &operator*() const { return *ptr; }
+            const T &operator*() const noexcept { return *ptr; }
             /**
              * an operator to check whether two iterators are same (pointing to the
              * same memory address).
              */
-            bool operator==(const iterator &rhs) const
+            bool operator==(const iterator &rhs) const noexcept
             {
                 if (vec == rhs.vec && ptr == rhs.ptr)
                     return true;
                 return false;
             }
-            bool operator==(const const_iterator &rhs) const
+            bool operator==(const const_iterator &rhs) const noexcept
             {
                 if (vec == rhs.vec && ptr == rhs.ptr)
                     return true;
@@ -263,8 +261,8 @@ namespace sjtu
             /**
              * some other operator for iterator.
              */
-            bool operator!=(const iterator &rhs) const { return !(*this == rhs); }
-            bool operator!=(const const_iterator &rhs) const { return !(*this == rhs); }
+            bool operator!=(const iterator &rhs) const noexcept { return !(*this == rhs); }
+            bool operator!=(const const_iterator &rhs) const noexcept { return !(*this == rhs); }
 
         private:
             /*TODO*/
@@ -275,14 +273,14 @@ namespace sjtu
          * TODO Constructs
          * At least two: default constructor, copy constructor
          */
-        vector() : capacity(1), length(0)
+        vector() noexcept : capacity(1), length(0)
         {
             data = static_cast<T *>(::operator new(capacity * sizeof(T)));
             is_placed = new bool[capacity];
             for (size_t i = 0; i < capacity; ++i)
                 is_placed[i] = false;
         }
-        vector(const vector &other) : length(other.length), capacity(other.capacity)
+        vector(const vector &other) noexcept : length(other.length), capacity(other.capacity)
         {
             data = static_cast<T *>(::operator new(capacity * sizeof(T)));
             is_placed = new bool[capacity];
@@ -294,10 +292,19 @@ namespace sjtu
                 is_placed[i] = true;
             }
         }
+        vector(vector &&other) noexcept : capacity(other.capacity), length(other.length)
+        {
+            data = other.data;
+            is_placed = other.is_placed;
+            other.capacity = 0;
+            other.length = 0;
+            other.data = nullptr;
+            other.is_placed = nullptr;
+        }
         /**
          * TODO Destructor
          */
-        ~vector()
+        ~vector() noexcept
         {
             for (size_t i = 0; i < length; ++i)
                 data[i].~T();
@@ -309,7 +316,7 @@ namespace sjtu
         /**
          * TODO Assignment operator
          */
-        vector &operator=(const vector &other)
+        vector &operator=(const vector &other) noexcept
         {
             if (this == &other)
                 return *this;
@@ -328,6 +335,24 @@ namespace sjtu
                 new (data + i) T(other.data[i]);
                 is_placed[i] = true;
             }
+            return *this;
+        }
+        vector &operator=(vector &&other) noexcept
+        {
+            if (this == &other)
+                return *this;
+            for (size_t i = 0; i < length; ++i)
+                data[i].~T();
+            ::operator delete(data);
+            delete[] is_placed;
+            capacity = other.capacity;
+            length = other.length;
+            data = other.data;
+            is_placed = other.is_placed;
+            other.capacity = 0;
+            other.length = 0;
+            other.data = nullptr;
+            other.is_placed = nullptr;
             return *this;
         }
         /**
@@ -387,27 +412,27 @@ namespace sjtu
         /**
          * returns an iterator to the beginning.
          */
-        iterator begin() { return iterator(data, this); }
-        const_iterator begin() const { return const_iterator(data, this); }
-        const_iterator cbegin() const { return const_iterator(data, this); }
+        iterator begin() noexcept { return iterator(data, this); }
+        const_iterator begin() const noexcept { return const_iterator(data, this); }
+        const_iterator cbegin() const noexcept { return const_iterator(data, this); }
         /**
          * returns an iterator to the end.
          */
-        iterator end() { return iterator(data + length, this); }
-        const_iterator end() const { return const_iterator(data + length, this); }
-        const_iterator cend() const { return const_iterator(data + length, this); }
+        iterator end() noexcept { return iterator(data + length, this); }
+        const_iterator end() const noexcept { return const_iterator(data + length, this); }
+        const_iterator cend() const noexcept { return const_iterator(data + length, this); }
         /**
          * checks whether the container is empty
          */
-        bool empty() const { return length == 0; }
+        bool empty() const noexcept { return length == 0; }
         /**
          * returns the number of elements
          */
-        size_t size() const { return length; }
+        size_t size() const noexcept { return length; }
         /**
          * clears the contents
          */
-        void clear()
+        void clear() noexcept
         {
             for (size_t i = 0; i < length; ++i)
                 data[i].~T();
@@ -419,9 +444,9 @@ namespace sjtu
          * inserts value before pos
          * returns an iterator pointing to the inserted value.
          */
-        iterator insert(iterator pos, const T &value)
+        iterator insert(iterator pos, const T &value) noexcept
         {
-            int index = pos - begin(); 
+            int index = pos - begin();
 
             if (length + 1 > capacity)
             {
@@ -430,7 +455,7 @@ namespace sjtu
                 bool *newis_placed = new bool[capacity];
                 for (size_t i = 0; i < length; ++i)
                 {
-                    new (newdata + i) T(data[i]);
+                    new (newdata + i) T(std::move(data[i]));
                     newis_placed[i] = true;
                 }
                 for (size_t i = length; i < capacity; ++i)
@@ -447,13 +472,13 @@ namespace sjtu
             {
                 if (!is_placed[i])
                 {
-                    new (data + i) T(data[i - 1]);
+                    new (data + i) T(std::move(data[i - 1]));
                     is_placed[i] = true;
                 }
                 else
                 {
                     data[i].~T();
-                    new (data + i) T(data[i - 1]);
+                    new (data + i) T(std::move(data[i - 1]));
                 }
             }
             if (!is_placed[index])
@@ -490,12 +515,13 @@ namespace sjtu
          * If the iterator pos refers the last element, the end() iterator is
          * returned.
          */
-        iterator erase(iterator pos)
+        iterator erase(iterator pos) noexcept
         {
             int index = pos - begin();
-            for (size_t i = index; i < length - 1; ++i) {
+            for (size_t i = index; i < length - 1; ++i)
+            {
                 data[i].~T();
-                new (data + i) T(data[i + 1]);
+                new (data + i) T(std::move(data[i + 1]));
             }
             data[length - 1].~T();
             is_placed[length - 1] = false;
@@ -513,9 +539,10 @@ namespace sjtu
         {
             if (ind >= length)
                 throw index_out_of_bound();
-            for (size_t i = ind; i < length - 1; ++i) {
+            for (size_t i = ind; i < length - 1; ++i)
+            {
                 data[i].~T();
-                new (data + i) T(data[i + 1]);
+                new (data + i) T(std::move(data[i + 1]));
             }
             data[length - 1].~T();
             is_placed[length - 1] = false;
@@ -527,10 +554,7 @@ namespace sjtu
         /**
          * adds an element to the end.
          */
-        void push_back(const T &value)
-        {
-                insert(end(), value);
-        }
+        void push_back(const T &value) noexcept { insert(end(), value); }
         /**
          * remove the last element from the end.
          * throw container_is_empty if size() == 0
