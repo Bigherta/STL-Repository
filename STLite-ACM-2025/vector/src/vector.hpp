@@ -25,6 +25,7 @@ namespace sjtu
          * you can see RandomAccessIterator at CppReference for help.
          */
         T *data;
+        bool *is_placed;
         size_t capacity;
         size_t length;
         class const_iterator;
@@ -167,7 +168,7 @@ namespace sjtu
             using pointer = T *;
             using reference = T &;
             using iterator_category = std::output_iterator_tag;
-            const_iterator(T *ptr_ = nullptr, vector *vec_ = nullptr) : ptr(ptr_), vec(vec_) {}
+            const_iterator(const T *ptr_ = nullptr, const vector *vec_ = nullptr) : ptr(ptr_), vec(vec_) {}
             const_iterator(const iterator &other) : ptr(other.ptr), vec(other.vec) {}
             /**
              * return a new iterator which pointer n-next elements
@@ -242,7 +243,7 @@ namespace sjtu
             /**
              * TODO *it
              */
-            T &operator*() const { return *ptr; }
+            const T &operator*() const { return *ptr; }
             /**
              * an operator to check whether two iterators are same (pointing to the
              * same memory address).
@@ -267,76 +268,209 @@ namespace sjtu
 
         private:
             /*TODO*/
-            T *ptr = nullptr;
-            vector *vec = nullptr;
+            const T *ptr = nullptr;
+            const vector *vec = nullptr;
         };
         /**
          * TODO Constructs
          * At least two: default constructor, copy constructor
          */
-        vector() {}
-        vector(const vector &other) {}
+        vector() : capacity(1), length(0)
+        {
+            data = static_cast<T *>(::operator new(capacity * sizeof(T)));
+            is_placed = new bool[capacity];
+            for (size_t i = 0; i < capacity; ++i)
+                is_placed[i] = false;
+        }
+        vector(const vector &other) : length(other.length), capacity(other.capacity)
+        {
+            data = static_cast<T *>(::operator new(capacity * sizeof(T)));
+            is_placed = new bool[capacity];
+            for (size_t i = 0; i < capacity; ++i)
+                is_placed[i] = false;
+            for (size_t i = 0; i < length; ++i)
+            {
+                new (data + i) T(other.data[i]);
+                is_placed[i] = true;
+            }
+        }
         /**
          * TODO Destructor
          */
-        ~vector() {}
+        ~vector()
+        {
+            for (size_t i = 0; i < length; ++i)
+                data[i].~T();
+            ::operator delete(data);
+            delete[] is_placed;
+            capacity = 0;
+            length = 0;
+        }
         /**
          * TODO Assignment operator
          */
-        vector &operator=(const vector &other) {}
+        vector &operator=(const vector &other)
+        {
+            if (this == &other)
+                return *this;
+            for (size_t i = 0; i < length; ++i)
+                data[i].~T();
+            ::operator delete(data);
+            delete[] is_placed;
+            length = other.length;
+            capacity = other.capacity;
+            data = static_cast<T *>(::operator new(capacity * sizeof(T)));
+            is_placed = new bool[capacity];
+            for (size_t i = 0; i < capacity; ++i)
+                is_placed[i] = false;
+            for (size_t i = 0; i < length; ++i)
+            {
+                new (data + i) T(other.data[i]);
+                is_placed[i] = true;
+            }
+            return *this;
+        }
         /**
          * assigns specified element with bounds checking
          * throw index_out_of_bound if pos is not in [0, size)
          */
-        T &at(const size_t &pos) {}
-        const T &at(const size_t &pos) const {}
+        T &at(const size_t &pos)
+        {
+            if (pos >= length)
+                throw index_out_of_bound();
+            return data[pos];
+        }
+        const T &at(const size_t &pos) const
+        {
+            if (pos >= length)
+                throw index_out_of_bound();
+            return data[pos];
+        }
         /**
          * assigns specified element with bounds checking
          * throw index_out_of_bound if pos is not in [0, size)
          * !!! Pay attentions
          *   In STL this operator does not check the boundary but I want you to do.
          */
-        T &operator[](const size_t &pos) {}
-        const T &operator[](const size_t &pos) const {}
+        T &operator[](const size_t &pos)
+        {
+            if (pos >= length)
+                throw index_out_of_bound();
+            return data[pos];
+        }
+        const T &operator[](const size_t &pos) const
+        {
+            if (pos >= length)
+                throw index_out_of_bound();
+            return data[pos];
+        }
         /**
          * access the first element.
          * throw container_is_empty if size == 0
          */
-        const T &front() const {}
+        const T &front() const
+        {
+            if (length == 0)
+                throw container_is_empty();
+            return data[0];
+        }
         /**
          * access the last element.
          * throw container_is_empty if size == 0
          */
-        const T &back() const {}
+        const T &back() const
+        {
+            if (length == 0)
+                throw container_is_empty();
+            return data[length - 1];
+        }
         /**
          * returns an iterator to the beginning.
          */
-        iterator begin() {}
-        const_iterator begin() const {}
-        const_iterator cbegin() const {}
+        iterator begin() { return iterator(data, this); }
+        const_iterator begin() const { return const_iterator(data, this); }
+        const_iterator cbegin() const { return const_iterator(data, this); }
         /**
          * returns an iterator to the end.
          */
-        iterator end() {}
-        const_iterator end() const {}
-        const_iterator cend() const {}
+        iterator end() { return iterator(data + length, this); }
+        const_iterator end() const { return const_iterator(data + length, this); }
+        const_iterator cend() const { return const_iterator(data + length, this); }
         /**
          * checks whether the container is empty
          */
-        bool empty() const {}
+        bool empty() const { return length == 0; }
         /**
          * returns the number of elements
          */
-        size_t size() const {}
+        size_t size() const { return length; }
         /**
          * clears the contents
          */
-        void clear() {}
+        void clear()
+        {
+            for (size_t i = 0; i < length; ++i)
+                data[i].~T();
+            for (size_t i = 0; i < capacity; ++i)
+                is_placed[i] = false;
+            length = 0;
+        }
         /**
          * inserts value before pos
          * returns an iterator pointing to the inserted value.
          */
-        iterator insert(iterator pos, const T &value) {}
+        iterator insert(iterator pos, const T &value)
+        {
+            int index = pos - begin(); 
+
+            if (length + 1 > capacity)
+            {
+                capacity *= 2;
+                T *newdata = static_cast<T *>(::operator new(capacity * sizeof(T)));
+                bool *newis_placed = new bool[capacity];
+                for (size_t i = 0; i < length; ++i)
+                {
+                    new (newdata + i) T(data[i]);
+                    newis_placed[i] = true;
+                }
+                for (size_t i = length; i < capacity; ++i)
+                    newis_placed[i] = false;
+                for (size_t i = 0; i < length; ++i)
+                    data[i].~T();
+                ::operator delete(data);
+                data = newdata;
+                delete[] is_placed;
+                is_placed = newis_placed;
+            }
+
+            for (size_t i = length; i > index; --i)
+            {
+                if (!is_placed[i])
+                {
+                    new (data + i) T(data[i - 1]);
+                    is_placed[i] = true;
+                }
+                else
+                {
+                    data[i].~T();
+                    new (data + i) T(data[i - 1]);
+                }
+            }
+            if (!is_placed[index])
+            {
+                new (data + index) T(value);
+                is_placed[index] = true;
+            }
+            else
+            {
+                data[index].~T();
+                new (data + index) T(value);
+            }
+
+            ++length;
+
+            return iterator(data + index, this);
+        }
         /**
          * inserts value at index ind.
          * after inserting, this->at(ind) == value
@@ -344,29 +478,69 @@ namespace sjtu
          * throw index_out_of_bound if ind > size (in this situation ind can be size
          * because after inserting the size will increase 1.)
          */
-        iterator insert(const size_t &ind, const T &value) {}
+        iterator insert(const size_t &ind, const T &value)
+        {
+            if (ind > length)
+                throw index_out_of_bound();
+            return insert(iterator(data + ind, this), value);
+        }
         /**
          * removes the element at pos.
          * return an iterator pointing to the following element.
          * If the iterator pos refers the last element, the end() iterator is
          * returned.
          */
-        iterator erase(iterator pos) {}
+        iterator erase(iterator pos)
+        {
+            int index = pos - begin();
+            for (size_t i = index; i < length - 1; ++i) {
+                data[i].~T();
+                new (data + i) T(data[i + 1]);
+            }
+            data[length - 1].~T();
+            is_placed[length - 1] = false;
+            --length;
+            if (index == length)
+                return end();
+            return iterator(data + index, this);
+        }
         /**
          * removes the element with index ind.
          * return an iterator pointing to the following element.
          * throw index_out_of_bound if ind >= size
          */
-        iterator erase(const size_t &ind) {}
+        iterator erase(const size_t &ind)
+        {
+            if (ind >= length)
+                throw index_out_of_bound();
+            for (size_t i = ind; i < length - 1; ++i) {
+                data[i].~T();
+                new (data + i) T(data[i + 1]);
+            }
+            data[length - 1].~T();
+            is_placed[length - 1] = false;
+            --length;
+            if (ind == length)
+                return end();
+            return iterator(data + ind, this);
+        }
         /**
          * adds an element to the end.
          */
-        void push_back(const T &value) {}
+        void push_back(const T &value)
+        {
+                insert(end(), value);
+        }
         /**
          * remove the last element from the end.
          * throw container_is_empty if size() == 0
          */
-        void pop_back() {}
+        void pop_back()
+        {
+            if (length == 0)
+                throw container_is_empty();
+            erase(end() - 1);
+        }
     };
 
 } // namespace sjtu

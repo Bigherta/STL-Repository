@@ -1,8 +1,6 @@
-#include "vector.hpp"
+#include "./src/vector.hpp"
 
 #include <iostream>
-#include <iomanip>
-#include <vector>
 
 void TestConstructor()
 {
