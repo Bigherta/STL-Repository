@@ -1,6 +1,7 @@
 #ifndef SJTU_VECTOR_HPP
 #define SJTU_VECTOR_HPP
 
+#include <cassert>
 #include <cstddef>
 #include "exceptions.hpp"
 
@@ -23,7 +24,6 @@ namespace sjtu
          * you can see RandomAccessIterator at CppReference for help.
          */
         T *data;
-        bool *is_placed;
         size_t capacity;
         size_t length;
         class const_iterator;
@@ -273,33 +273,21 @@ namespace sjtu
          * TODO Constructs
          * At least two: default constructor, copy constructor
          */
-        vector() noexcept : capacity(1), length(0)
-        {
-            data = static_cast<T *>(::operator new(capacity * sizeof(T)));
-            is_placed = new bool[capacity];
-            for (size_t i = 0; i < capacity; ++i)
-                is_placed[i] = false;
-        }
+        vector() noexcept : capacity(32), length(0) { data = static_cast<T *>(::operator new(capacity * sizeof(T))); }
         vector(const vector &other) noexcept : length(other.length), capacity(other.capacity)
         {
             data = static_cast<T *>(::operator new(capacity * sizeof(T)));
-            is_placed = new bool[capacity];
-            for (size_t i = 0; i < capacity; ++i)
-                is_placed[i] = false;
             for (size_t i = 0; i < length; ++i)
             {
                 new (data + i) T(other.data[i]);
-                is_placed[i] = true;
             }
         }
         vector(vector &&other) noexcept : capacity(other.capacity), length(other.length)
         {
             data = other.data;
-            is_placed = other.is_placed;
             other.capacity = 0;
             other.length = 0;
             other.data = nullptr;
-            other.is_placed = nullptr;
         }
         /**
          * TODO Destructor
@@ -309,52 +297,40 @@ namespace sjtu
             for (size_t i = 0; i < length; ++i)
                 data[i].~T();
             ::operator delete(data);
-            delete[] is_placed;
             capacity = 0;
             length = 0;
         }
         /**
          * TODO Assignment operator
          */
-        vector &operator=(const vector &other) noexcept
+        vector &operator=(const vector &other)
         {
             if (this == &other)
                 return *this;
             for (size_t i = 0; i < length; ++i)
                 data[i].~T();
             ::operator delete(data);
-            delete[] is_placed;
             length = other.length;
             capacity = other.capacity;
             data = static_cast<T *>(::operator new(capacity * sizeof(T)));
-            is_placed = new bool[capacity];
-            for (size_t i = 0; i < capacity; ++i)
-                is_placed[i] = false;
+
             for (size_t i = 0; i < length; ++i)
             {
                 new (data + i) T(other.data[i]);
-                is_placed[i] = true;
             }
             return *this;
         }
         vector &operator=(vector &&other) noexcept
         {
-            if (this == &other)
-                return *this;
-            for (size_t i = 0; i < length; ++i)
-                data[i].~T();
-            ::operator delete(data);
-            delete[] is_placed;
-            capacity = other.capacity;
-            length = other.length;
-            data = other.data;
-            is_placed = other.is_placed;
-            other.capacity = 0;
-            other.length = 0;
-            other.data = nullptr;
-            other.is_placed = nullptr;
+            if (this != &other)
+            {
+                std::swap(data, other.data);
+                std::swap(length, other.length);
+                std::swap(capacity, other.capacity);
+            }
             return *this;
         }
+
         /**
          * assigns specified element with bounds checking
          * throw index_out_of_bound if pos is not in [0, size)
@@ -436,8 +412,6 @@ namespace sjtu
         {
             for (size_t i = 0; i < length; ++i)
                 data[i].~T();
-            for (size_t i = 0; i < capacity; ++i)
-                is_placed[i] = false;
             length = 0;
         }
         /**
@@ -452,45 +426,23 @@ namespace sjtu
             {
                 capacity *= 2;
                 T *newdata = static_cast<T *>(::operator new(capacity * sizeof(T)));
-                bool *newis_placed = new bool[capacity];
                 for (size_t i = 0; i < length; ++i)
                 {
                     new (newdata + i) T(std::move(data[i]));
-                    newis_placed[i] = true;
                 }
-                for (size_t i = length; i < capacity; ++i)
-                    newis_placed[i] = false;
                 for (size_t i = 0; i < length; ++i)
                     data[i].~T();
                 ::operator delete(data);
                 data = newdata;
-                delete[] is_placed;
-                is_placed = newis_placed;
             }
 
             for (size_t i = length; i > index; --i)
             {
-                if (!is_placed[i])
-                {
-                    new (data + i) T(std::move(data[i - 1]));
-                    is_placed[i] = true;
-                }
-                else
-                {
-                    data[i].~T();
-                    new (data + i) T(std::move(data[i - 1]));
-                }
+                new (data + i) T(std::move(data[i - 1]));
             }
-            if (!is_placed[index])
-            {
-                new (data + index) T(value);
-                is_placed[index] = true;
-            }
-            else
-            {
-                data[index].~T();
-                new (data + index) T(value);
-            }
+
+            new (data + index) T(std::move(value));
+
 
             ++length;
 
@@ -518,17 +470,16 @@ namespace sjtu
         iterator erase(iterator pos) noexcept
         {
             int index = pos - begin();
-            for (size_t i = index; i < length - 1; ++i)
+            if (index < length - 1)
             {
-                data[i].~T();
-                new (data + i) T(std::move(data[i + 1]));
+                for (size_t i = index; i < length - 1; ++i)
+                {
+                    new (data + i) T(std::move(data[i + 1]));
+                }
             }
             data[length - 1].~T();
-            is_placed[length - 1] = false;
             --length;
-            if (index == length)
-                return end();
-            return iterator(data + index, this);
+            return (index >= length) ? end() : iterator(data + index, this);
         }
         /**
          * removes the element with index ind.
@@ -539,22 +490,25 @@ namespace sjtu
         {
             if (ind >= length)
                 throw index_out_of_bound();
-            for (size_t i = ind; i < length - 1; ++i)
+            if (ind < length - 1)
             {
-                data[i].~T();
-                new (data + i) T(std::move(data[i + 1]));
+                for (size_t i = ind; i < length - 1; ++i)
+                {
+                    new (data + i) T(std::move(data[i + 1]));
+                }
             }
             data[length - 1].~T();
-            is_placed[length - 1] = false;
             --length;
-            if (ind == length)
-                return end();
-            return iterator(data + ind, this);
+            return (ind >= length) ? end() : iterator(data + ind, this);
         }
         /**
          * adds an element to the end.
          */
         void push_back(const T &value) noexcept { insert(end(), value); }
+        /**
+         * adds an rvalue element to the end.
+         */
+        void push_back(T &&value) noexcept { insert(end(), std::move(value)); }
         /**
          * remove the last element from the end.
          * throw container_is_empty if size() == 0
